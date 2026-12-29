@@ -209,7 +209,8 @@ export default ({ mode }: { mode: string }): UserConfig => {
                             },
                             {
                                 name: "vendor",
-                                test: /node_modules|\0plugin-vue:export-helper/,
+                                // 将 Vue 与动态导入的共享虚拟辅助模块归入 vendor，防止落入入口 chunk 引发循环分块初始化报错
+                                test: /node_modules|\0plugin-vue:|\0vite\/preload-helper/,
                                 priority: 10,
                             },
                             {
