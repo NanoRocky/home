@@ -161,6 +161,13 @@
       "strippedSummary": "Stripped {stripped} metadata lines. Remaining lines: {remaining}",
       "firstLineAfterStrip": "First lyric line after stripping:",
       "emptyFallbackInstrumental": "No lyrics left after stripping metadata, treating as instrumental"
+    },
+    "trAlign": {
+      "skipped": "Skipped alignment ({reason})",
+      "completed": "Text-bridge alignment done: bridged {bridged}/{total}, matched {matched}, adjusted {adjusted} (max {maxShift}ms, avg {avgShift}ms, rollbacks {rolledBack})",
+      "abortedRollback": "Too many rollbacks ({rolledBack}/{matched}), reverted to original translation timing",
+      "fetchBridgeFailed": "Failed to fetch bridge LRC lyrics:",
+      "prunedBlanks": "Pruned {count} redundant translation blank lines"
     }
   },
   "components": {
@@ -271,6 +278,9 @@
         "removeMetadata": "Hide Lyric Metadata",
         "pilfer": "Cross-Source Match",
         "translate": "Show Translation",
+        "alignTranslate": "Align Translation Timing",
+        "pruneTranslateBlank": "Remove Extra Blank Lines",
+        "interludeYarn": "Interlude Yarn Animation",
         "notesAvoidFooter": "Notes Avoid Footer",
         "notesAvoidFooterTip": "Keep footer lyrics unmasked when Notes is open"
       },
@@ -342,7 +352,10 @@
       "restoredOriginalLyric": "Original lyrics restored",
       "notAvailable": "No lyrics",
       "lrcNoticeFailed": "LRC request failed",
-      "songLoadFailedStop": "Failed to load {count} tracks in a row, stopped trying qwq"
+      "songLoadFailedStop": "Failed to load {count} tracks in a row, stopped trying qwq",
+      "yarnPokeHint": "Hey! Stop poking the yarn ball meow...",
+      "cyberTransitionEnabled": "The yarn ball got dizzy! Global cyber lyric transition unlocked meow~",
+      "cyberTransitionDisabled": "The yarn ball rolled back to sleep~ Default lyric transition restored meow"
     },
     "weather": {
       "loading": "Loading weather...",

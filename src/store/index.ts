@@ -50,6 +50,10 @@ export const storeState: MainState = {
   webSpeech: true, // 【开关】网页语音交互总开关（包含播报歌名功能）
   playerSpeechName: true, // 【开关】播报歌名
   playerTrLrc: true, // 【开关】翻译歌词显示开关
+  playerTrLrcAlign: true, // 【开关】翻译歌词时间轴文本桥接对齐开关
+  playerTrLrcPruneBlank: true, // 【开关】去除翻译歌词多余短停顿空行开关
+  playerInterludeYarn: true, // 【开关】逐字歌词大间奏与纯音乐毛线球过渡动画开关
+  playerCyberLyricTransition: false, // 【彩蛋】允许全局歌词切换使用卡通赛博切换动画
   playerTrLrcText: "", // 【缓存】当前翻译歌词
   playerDWRCShow: true, // 【开关】逐字歌词解析总开关
   playerDWRCShowPro: true, // 【开关】逐字效果增强开关
@@ -68,6 +72,7 @@ export const storeState: MainState = {
   LrcMetaDataCache: null as MetadataConfig | null, // 【缓存】歌词元数据关键词/规则缓存
   lyricSeekVersion: 0, // 【状态】歌词跳转版本，用于重置动画
   lyricRestoreVersion: 0, // 【状态】外部歌词恢复版本，用于通知播放器还原原始歌词
+  lyricInterlude: false, // 【状态】当前是否处于逐字歌词大间奏毛线球过渡动画中
   forceShowBarIcon: false, // 【开关】进度图标常驻
   dwrcDot: true, // 【开关】显示逐字歌词进度小红点
   songServer: null as string | null, // 【缓存】当前歌曲本源服务器
@@ -206,6 +211,9 @@ export const mainStore = defineStore("main", {
         "webSpeech",
         "playerSpeechName",
         "playerTrLrc",
+        "playerTrLrcAlign",
+        "playerTrLrcPruneBlank",
+        "playerInterludeYarn",
         "playerDWRCShow",
         "playerDWRCShowPro",
         "playerDWRCATDB",

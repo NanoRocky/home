@@ -59,6 +59,62 @@ export type DwrcItem = [number, number, any[]];
 export interface TranslationLrcLine {
   time: number;
   text: string;
+  /** 空行来源分类：blank=纯空时间戳行（句尾清屏），placeholder=// 或纯音乐等显式占位符 */
+  emptyKind?: "blank" | "placeholder";
+}
+
+export interface MainLyricAnchor {
+  time: number;
+  text: string;
+  /** 逐字歌词该行最后一个字的结束时间（毫秒），仅逐字模式存在 */
+  end?: number;
+  /** 逐字歌词按归一化文本逐字符对应的起唱时间（毫秒），仅逐字模式存在 */
+  charTimes?: number[];
+}
+
+export interface ExtractedMainLyricData {
+  anchors: MainLyricAnchor[];
+  /** 逐行主歌词中显式存在的空行时间戳列表（毫秒），用于逐行模式判断停顿 */
+  emptyTimes: number[];
+  isDwrc: boolean;
+}
+
+export interface TranslationBlankPruneResult {
+  lines: TranslationLrcLine[];
+  removedCount: number;
+}
+
+export type MainLyricSourcePayload =
+  | {
+      kind: "dwrc";
+      dwrc: DWRCItem[];
+    }
+  | {
+      kind: "line";
+      lyrics: [number, string][];
+      isOriginalLrc: boolean;
+    };
+
+export interface TranslationAlignStats {
+  aligned: boolean;
+  reason: string;
+  totalCount: number;
+  bridgedCount: number;
+  matchedCount: number;
+  adjustedCount: number;
+  rolledBackCount: number;
+  maxShiftMs: number;
+  avgShiftMs: number;
+}
+
+export interface TranslationAlignResult {
+  lines: TranslationLrcLine[];
+  stats: TranslationAlignStats;
+}
+
+export interface PilferAlignResult {
+  text: string;
+  offset: number;
 }
 
 export interface LyricEntry {

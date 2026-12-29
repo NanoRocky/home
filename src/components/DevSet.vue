@@ -71,17 +71,23 @@
         <div class="item">
           <span class="text">{{ $t("components.settings.personalization.customName") }}</span>
           <el-switch
-            v-model="msgNameShow"
+            :model-value="msgNameShow"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="msgNameShow = Boolean($event)"
           />
         </div>
       </el-collapse-item>
       <el-collapse-item :title="$t('components.settings.wallpaper.advanced')" name="4">
         <div class="item">
           <span class="text">{{ $t("components.settings.wallpaper.autoSwitch") }}</span><br /><br />
-          <el-radio-group v-model="autoBGSwitchInterval" size="small" text-color="#FFFFFF">
+          <el-radio-group
+            :model-value="autoBGSwitchInterval"
+            size="small"
+            text-color="#FFFFFF"
+            @update:model-value="autoBGSwitchInterval = Number($event)"
+          >
             <el-radio :value="0" border>{{ $t("common.status.disable") }}</el-radio>
             <el-radio :value="1" border>15 {{ $t("common.unit.sec") }}</el-radio>
             <el-radio :value="2" border>30 {{ $t("common.unit.sec") }}</el-radio>
@@ -92,9 +98,10 @@
       <el-collapse-item :title="$t('components.settings.system.languageSettings')" name="5">
         <div class="item">
           <el-radio-group
-            v-model="language"
+            :model-value="language"
             size="small"
             text-color="#FFFFFF"
+            @update:model-value="language = String($event ?? 'auto')"
             @change="handleLangChange"
           >
             <el-radio :value="'auto'" border>{{
@@ -108,7 +115,16 @@
       </el-collapse-item>
       <el-collapse-item :title="$t('components.settings.system.weatherProvider')" name="6">
         <div class="item">
-          <el-radio-group v-model="weatherProvider" size="small" text-color="#FFFFFF">
+          <el-radio-group
+            :model-value="weatherProvider"
+            size="small"
+            text-color="#FFFFFF"
+            @update:model-value="
+              (val) => {
+                if (typeof val === 'string') weatherProvider = val as typeof weatherProvider;
+              }
+            "
+          >
             <el-radio :value="'auto'" border>{{
               $t("components.settings.system.autoLang")
             }}</el-radio>
@@ -138,10 +154,11 @@
         <div v-if="isDev && store.setV" class="item">
           <span class="text">{{ $t("components.settings.system.detailedLogs") }}</span>
           <el-switch
-            v-model="store.devDebugLog"
+            :model-value="store.devDebugLog"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="store.devDebugLog = Boolean($event)"
           />
         </div>
       </el-collapse-item>
@@ -173,6 +190,7 @@
 
 <script setup lang="ts">
 import { ref, reactive } from "vue";
+import type { CollapseModelValue } from "element-plus";
 import { CheckSmall, CloseSmall, SuccessPicture } from "@icon-park/vue-next";
 import { mainStore } from "@/store";
 import { storeToRefs } from "pinia";
@@ -184,7 +202,7 @@ import { parseVersion } from "@/utils/ver";
 import { checkForUpdate } from "@/utils/updatecheck";
 import { useI18n } from "vue-i18n";
 import config from "@/../package.json";
-const activeName = ref("0");
+const activeName = ref<CollapseModelValue>("0");
 const store = mainStore();
 const isDev = import.meta.env.DEV;
 const { language, msgNameShow, autoBGSwitchInterval, weatherProvider } = storeToRefs(store);

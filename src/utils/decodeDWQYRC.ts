@@ -1,4 +1,5 @@
 import { removeLyricMetadata } from "@/utils/removeLyricMetadata";
+import { isInterludeMarkerText } from "@/utils/lyricInterlude";
 import i18n from "@/locales";
 import type { WordItem, LineItem, SongMeta } from "@/typings/player";
 
@@ -76,6 +77,11 @@ export async function decodeDWQYRC(
           }
         }
       }
+      const lineText = stack
+        .map((w) => w[1].replace(/\u00A0/g, " "))
+        .join("")
+        .trim();
+      if (isInterludeMarkerText(lineText)) continue;
       output.push([start, duration, stack]);
     }
     if (!output.some((o) => o[2].length > 0)) {

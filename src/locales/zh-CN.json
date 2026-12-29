@@ -161,6 +161,13 @@
       "strippedSummary": "共剥离 {stripped} 行元数据。剥离后剩余行数: {remaining}",
       "firstLineAfterStrip": "独立剔除后的第一句起始歌词:",
       "emptyFallbackInstrumental": "元数据剔除后无歌词剩余，作为纯音乐处理，保留纯音乐提示"
+    },
+    "trAlign": {
+      "skipped": "跳过对齐 ({reason})",
+      "completed": "文本桥接对齐完成: 桥接 {bridged}/{total} 行, 匹配 {matched} 行, 校准 {adjusted} 行 (最大 {maxShift}ms, 平均 {avgShift}ms, 回滚 {rolledBack} 行)",
+      "abortedRollback": "回滚比例过高 ({rolledBack}/{matched})，已回退至原始翻译时间轴",
+      "fetchBridgeFailed": "获取桥接 LRC 歌词失败:",
+      "prunedBlanks": "已精简 {count} 条冗余翻译空行"
     }
   },
   "components": {
@@ -271,6 +278,9 @@
         "removeMetadata": "移除逐字歌词中的元数据",
         "pilfer": "拆东墙补西墙",
         "translate": "翻译歌词显示",
+        "alignTranslate": "翻译歌词时间轴对齐",
+        "pruneTranslateBlank": "去除翻译歌词多余空行",
+        "interludeYarn": "间奏毛线球过渡动画",
         "notesAvoidFooter": "便签避让底栏歌词",
         "notesAvoidFooterTip": "便签开启时不遮罩底栏歌词、进度条与翻译歌词，并自动保持安全边距"
       },
@@ -342,7 +352,10 @@
       "restoredOriginalLyric": "已恢复原歌词",
       "notAvailable": "暂无歌词",
       "lrcNoticeFailed": "LRC 歌词文件请求失败",
-      "songLoadFailedStop": "连续 {count} 次加载音乐失败，猫猫已停止继续尝试qwq"
+      "songLoadFailedStop": "连续 {count} 次加载音乐失败，猫猫已停止继续尝试qwq",
+      "yarnPokeHint": "诶？别老戳猫猫的毛线球啦喵...",
+      "cyberTransitionEnabled": "毛线球被戳晕啦！已开启全局赛博歌词切换彩蛋喵~",
+      "cyberTransitionDisabled": "毛线球滚回窝里啦~ 已恢复默认歌词切换效果喵"
     },
     "weather": {
       "loading": "天气数据加载中...",

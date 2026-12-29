@@ -33,6 +33,7 @@ declare module 'vue' {
     Hitokoto: typeof import('./../components/Hitokoto.vue')['default']
     Links: typeof import('./../components/Links.vue')['default']
     Loading: typeof import('./../components/Loading.vue')['default']
+    LyricInterludeYarn: typeof import('./../components/LyricInterludeYarn.vue')['default']
     Message: typeof import('./../components/Message.vue')['default']
     MoreContent: typeof import('./../components/MoreContent.vue')['default']
     Music: typeof import('./../components/Music.vue')['default']
@@ -70,6 +71,7 @@ declare global {
   const Hitokoto: (typeof import("./../components/Hitokoto.vue"))["default"];
   const Links: (typeof import("./../components/Links.vue"))["default"];
   const Loading: (typeof import("./../components/Loading.vue"))["default"];
+  const LyricInterludeYarn: (typeof import("./../components/LyricInterludeYarn.vue"))["default"];
   const Message: (typeof import("./../components/Message.vue"))["default"];
   const MoreContent: (typeof import("./../components/MoreContent.vue"))["default"];
   const Music: (typeof import("./../components/Music.vue"))["default"];
