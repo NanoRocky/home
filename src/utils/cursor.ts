@@ -11,9 +11,7 @@ const lerp = (a: number, b: number, n: number) => {
 
 const getStyle = (el: HTMLElement, attr: string) => {
   try {
-    return window.getComputedStyle
-      ? window.getComputedStyle(el)[attr as any]
-      : (el as any).currentStyle[attr];
+    return window.getComputedStyle(el)[attr as any];
   } catch (e) {
     console.error(e);
   }
@@ -78,7 +76,7 @@ class Cursor {
     if (!this.cursor) {
       this.cursor = document.createElement("div");
       this.cursor.id = "cursor";
-      this.cursor.classList.add("hidden");
+      this.cursor.classList.add("is-hidden");
       document.body.append(this.cursor);
     }
 
@@ -116,8 +114,8 @@ class Cursor {
         window.innerWidth <= 720 ||
         (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
       ) {
-        if (this.cursor && !this.cursor.classList.contains("hidden")) {
-          this.cursor.classList.add("hidden");
+        if (this.cursor && !this.cursor.classList.contains("is-hidden")) {
+          this.cursor.classList.add("is-hidden");
         }
         return;
       }
@@ -128,7 +126,7 @@ class Cursor {
         y: e.clientY - 8,
       };
       if (this.cursor) {
-        this.cursor.classList.remove("hidden");
+        this.cursor.classList.remove("is-hidden");
       }
       this.render();
     };
@@ -139,10 +137,10 @@ class Cursor {
       ) {
         return;
       }
-      if (this.cursor) this.cursor.classList.remove("hidden");
+      if (this.cursor) this.cursor.classList.remove("is-hidden");
     };
     document.onmouseleave = () => {
-      if (this.cursor) this.cursor.classList.add("hidden");
+      if (this.cursor) this.cursor.classList.add("is-hidden");
     };
     document.onmousedown = () => {
       if (this.cursor) this.cursor.classList.add("active");
@@ -153,7 +151,7 @@ class Cursor {
     window.addEventListener(
       "touchstart",
       () => {
-        if (this.cursor) this.cursor.classList.add("hidden");
+        if (this.cursor) this.cursor.classList.add("is-hidden");
       },
       { passive: true },
     );

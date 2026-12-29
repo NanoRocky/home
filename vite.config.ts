@@ -9,9 +9,11 @@ import Components from "unplugin-vue-components/vite";
 import viteCompression from "vite-plugin-compression2";
 import UnoCSS from 'unocss/vite';
 import type { UserConfig } from "vite";
-import postcssPresetEnv from 'postcss-preset-env';
-import JavaScriptObfuscator from 'javascript-obfuscator';
-import cssnano from 'cssnano';
+import * as JavaScriptObfuscatorModule from 'javascript-obfuscator';
+
+const obfuscate =
+    (JavaScriptObfuscatorModule as { default?: typeof JavaScriptObfuscatorModule }).default?.obfuscate
+    ?? JavaScriptObfuscatorModule.obfuscate;
 
 const originalLog = console.log;
 console.log = (...args) => {
@@ -147,7 +149,7 @@ export default ({ mode }: { mode: string }): UserConfig => {
                     if (!isTarget) {
                         return null;
                     }
-                    const result = JavaScriptObfuscator.obfuscate(code, {
+                    const result = obfuscate(code, {
                         compact: true,
                         controlFlowFlattening: true,
                         controlFlowFlatteningThreshold: 1,
@@ -197,15 +199,7 @@ export default ({ mode }: { mode: string }): UserConfig => {
             extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json", ".vue"],
         },
         css: {
-            postcss: {
-                plugins: [
-                    postcssPresetEnv({
-                        stage: 3,
-                        features: { 'nesting-rules': true }
-                    }),
-                    cssnano()
-                ]
-            },
+            transformer: "lightningcss",
             preprocessorOptions: {
                 scss: {
                     charset: false,
@@ -214,53 +208,56 @@ export default ({ mode }: { mode: string }): UserConfig => {
             },
         },
         build: {
-            minify: "terser",
-            terserOptions: {
-                compress: {
-                    pure_funcs: ["console.debug"],
+            rolldownOptions: {
+                treeshake: {
+                    manualPureFunctions: ["console.debug"],
                 },
-            },
-            rollupOptions: {
                 output: {
-                    manualChunks(id) {
-                        if (id.includes('node_modules')) {
-                            if (id.includes('element-plus')) {
-                                return 'vendor_element-plus';
-                            };
-                            if (id.includes('swiper')) {
-                                return 'vendor_swiper';
-                            };
-                            return 'vendor';
-                        };
-                        if (/src[/\\]locales/.test(id)) {
-                            return 'locale';
-                        };
-                        if (/src[/\\]assets/.test(id)) {
-                            return 'assets';
-                        };
-                        if (
-                            /src[/\\]components[/\\](DwrcDot|Footer|Music|Player|ProgressBar)\.vue/.test(id) ||
-                            /src[/\\]utils[/\\](checkPilferDWRC|decodeDWQYRC|removeLyricMetadata|translationLyric)\.ts/.test(id)
-                        ) {
-                            return 'player';
-                        };
-                        if (
-                            /src[/\\]components[/\\]Background\.vue/.test(id) ||
-                            /src[/\\]utils[/\\](season|cursor|debounce|getColor)/.test(id)
-                        ) {
-                            return 'style';
-                        };
-                        if (/src[/\\]components[/\\](SearchInput|Notes)\.vue/.test(id)) {
-                            return 'appx';
-                        };
-                        if (
-                            /src[/\\]components[/\\]Weather\.vue/.test(id) ||
-                            /src[/\\]api[/\\]weather/.test(id)
-                        ) {
-                            return 'weather';
-                        };
-                    }
-                }
+                    codeSplitting: {
+                        includeDependenciesRecursively: false,
+                        groups: [
+                            {
+                                name: "vendor_element-plus",
+                                test: /node_modules[\\/](?:@element-plus[\\/]|element-plus[\\/])/,
+                                priority: 20,
+                            },
+                            {
+                                name: "vendor_swiper",
+                                test: /node_modules[\\/]swiper[\\/]/,
+                                priority: 20,
+                            },
+                            {
+                                name: "vendor",
+                                test: /node_modules/,
+                                priority: 10,
+                            },
+                            {
+                                name: "locale",
+                                test: /src[\\/]locales/,
+                            },
+                            {
+                                name: "assets",
+                                test: /src[\\/]assets/,
+                            },
+                            {
+                                name: "player",
+                                test: /src[\\/]components[\\/](DwrcDot|Footer|LyricInterludeYarn|Music|Player|ProgressBar)\.vue|src[\\/]utils[\\/](alignTranslationLrc|checkPilferDWRC|decodeDWQYRC|lyricInterlude|removeLyricMetadata|translationLyric)\.ts/,
+                            },
+                            {
+                                name: "style",
+                                test: /src[\\/]components[\\/]Background\.vue|src[\\/]utils[\\/](season|cursor|debounce|getColor)/,
+                            },
+                            {
+                                name: "appx",
+                                test: /src[\\/]components[\\/](SearchInput|Notes)\.vue/,
+                            },
+                            {
+                                name: "weather",
+                                test: /src[\\/]components[\\/]Weather\.vue|src[\\/]api[\\/]weather[\\/]/,
+                            },
+                        ],
+                    },
+                },
             },
             chunkSizeWarningLimit: 1024,
         },

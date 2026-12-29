@@ -1,6 +1,6 @@
 <template>
   <div class="devsettings">
-    <el-collapse class="collapse" v-model="activeName" accordion>
+    <el-collapse class="set-collapse" v-model="activeName" accordion>
       <el-collapse-item :title="$t('components.settings.seasonalEffects.title')" name="1">
         <div class="item">
           <el-button
@@ -362,7 +362,7 @@ const handleSetWallpaper = () => {
     color: var(--text-color);
   }
 
-  .collapse {
+  .set-collapse {
     border-radius: 8px;
     --el-collapse-content-bg-color: var(--set-coll-background-ck-color);
     border-color: transparent;

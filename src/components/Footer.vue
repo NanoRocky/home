@@ -1,5 +1,5 @@
 <template>
-  <footer id="footer" :class="store.footerBlur ? 'blur' : null">
+  <footer id="footer" :class="store.footerBlur ? 'footer-blur' : null">
     <!-- 翻译歌词独立悬浮气泡 -->
     <Transition
       name="tr-fade"
@@ -1666,7 +1666,7 @@ onBeforeUnmount(() => {
     }
   }
 
-  &.blur {
+  &.footer-blur {
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     background: var(--footer-background-color);
@@ -1764,7 +1764,7 @@ onBeforeUnmount(() => {
   @media (max-width: 720px) {
     font-size: 0.9rem;
 
-    &.blur {
+    &.footer-blur {
       font-size: 0.9rem;
     }
   }

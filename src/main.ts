@@ -1,5 +1,13 @@
 import { createApp } from "vue";
 import config from "@/../package.json";
+// Element Plus（组件样式由 ElementPlusResolver 按需自动注入，此处仅补充基础变量与命令式弹窗样式）
+import { ElMessage, ElMessageBox } from "element-plus";
+import "element-plus/theme-chalk/base.css";
+import "element-plus/theme-chalk/el-overlay.css";
+import "element-plus/theme-chalk/el-button.css";
+import "element-plus/theme-chalk/el-input.css";
+import "element-plus/theme-chalk/el-message.css";
+import "element-plus/theme-chalk/el-message-box.css";
 import "@/style/style.scss";
 import App from "@/App.vue";
 import { mainStore } from "@/store";
@@ -9,9 +17,6 @@ import { ensureClientUUID } from "@/utils/uuid";
 // 引入 pinia
 import { createPinia } from "pinia";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
-// Element Plus
-import { ElMessage, ElMessageBox, ElConfigProvider } from "element-plus";
-import "element-plus/dist/index.css";
 // swiper
 import "swiper/css";
 import "uno.css";

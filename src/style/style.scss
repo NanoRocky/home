@@ -209,9 +209,9 @@ a:hover {
   }
 }
 
-// 隐藏元素
+// 中屏（910px-1200px）隐藏元素，避免与 UnoCSS 响应式 sm:hidden 语义冲突
 @media (min-width: 910px) and (max-width: 1200px) {
-  .sm-hidden {
+  .mid-hidden {
     display: none;
   }
 }
@@ -232,7 +232,7 @@ a:hover {
   transition: 0.2s ease-in-out;
   transition-property: background, opacity, scale;
 
-  &.hidden {
+  &.is-hidden {
     opacity: 0;
   }
 

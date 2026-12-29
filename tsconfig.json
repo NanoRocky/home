@@ -52,7 +52,6 @@
         "./src/**/*.js",
         "./src/typings/**/*.d.ts",
         "*",
-        "postcss.config.ts",
         "vite.config.ts",
         "uno.config.ts"
     ],

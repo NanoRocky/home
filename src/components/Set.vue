@@ -1,6 +1,6 @@
 <template>
   <div class="setting">
-    <el-collapse class="collapse" v-model="activeName" accordion>
+    <el-collapse class="set-collapse" v-model="activeName" accordion>
       <el-collapse-item :title="$t('components.settings.tabs.personalWallpaper')" name="1">
         <div class="bg-set">
           <el-radio-group
@@ -385,7 +385,7 @@ const radioChange = () => {
     color: var(--text-color);
   }
 
-  .collapse {
+  .set-collapse {
     border-radius: 8px;
     --el-collapse-content-bg-color: var(--set-coll-background-ck-color);
     border-color: transparent;
