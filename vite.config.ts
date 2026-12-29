@@ -209,7 +209,7 @@ export default ({ mode }: { mode: string }): UserConfig => {
                             },
                             {
                                 name: "vendor",
-                                test: /node_modules/,
+                                test: /node_modules|\0plugin-vue:export-helper/,
                                 priority: 10,
                             },
                             {
