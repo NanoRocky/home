@@ -121,46 +121,49 @@ export default ({ mode }: { mode: string }): UserConfig => {
             {
                 name: 'custom-obfuscator',
                 apply: 'build',
-                enforce: 'post',
-                renderChunk(code, chunk) {
-                    const targetChunks = ['index'];
-                    const isTarget = targetChunks.some((name) => chunk.name === name || chunk.fileName.includes(`${name}-`));
-                    if (!isTarget) {
-                        return null;
-                    }
-                    const result = obfuscate(code, {
-                        compact: true,
-                        controlFlowFlattening: true,
-                        controlFlowFlatteningThreshold: 1,
-                        debugProtection: false,
-                        identifierNamesGenerator: 'hexadecimal',
-                        ignoreImports: true,
-                        numbersToExpressions: true,
-                        renameGlobals: false,
-                        renameProperties: false,
-                        selfDefending: true,
-                        simplify: true,
-                        splitStrings: true,
-                        splitStringsChunkLength: 5,
-                        stringArray: true,
-                        stringArrayCallsTransform: true,
-                        stringArrayCallsTransformThreshold: 1,
-                        stringArrayEncoding: ['base64', 'rc4'],
-                        stringArrayIndexesType: ['hexadecimal-number'],
-                        stringArrayIndexShift: true,
-                        stringArrayRotate: true,
-                        stringArrayShuffle: true,
-                        stringArrayThreshold: 1,
-                        stringArrayWrappersChainedCalls: true,
-                        stringArrayWrappersCount: 5,
-                        stringArrayWrappersParametersMaxCount: 5,
-                        stringArrayWrappersType: 'function',
-                        transformObjectKeys: false,
-                    });
-                    return {
-                        code: result.getObfuscatedCode()
-                    };
-                }
+                generateBundle: {
+                    order: 'pre',
+                    handler(_options, bundle) {
+                        const targetChunks = ['index'];
+                        for (const [fileName, output] of Object.entries(bundle)) {
+                            if (output.type !== 'chunk') continue;
+                            const isTarget = targetChunks.some(
+                                (name) => output.name === name || fileName.includes(`${name}-`),
+                            );
+                            if (!isTarget) continue;
+                            const result = obfuscate(output.code, {
+                                compact: true,
+                                controlFlowFlattening: true,
+                                controlFlowFlatteningThreshold: 1,
+                                debugProtection: false,
+                                identifierNamesGenerator: 'mangled-shuffled',
+                                ignoreImports: true,
+                                numbersToExpressions: true,
+                                renameGlobals: false,
+                                renameProperties: false,
+                                selfDefending: true,
+                                simplify: true,
+                                splitStrings: true,
+                                splitStringsChunkLength: 5,
+                                stringArray: true,
+                                stringArrayCallsTransform: true,
+                                stringArrayCallsTransformThreshold: 1,
+                                stringArrayEncoding: ['base64', 'rc4'],
+                                stringArrayIndexesType: ['hexadecimal-number'],
+                                stringArrayIndexShift: true,
+                                stringArrayRotate: true,
+                                stringArrayShuffle: true,
+                                stringArrayThreshold: 1,
+                                stringArrayWrappersChainedCalls: true,
+                                stringArrayWrappersCount: 5,
+                                stringArrayWrappersParametersMaxCount: 5,
+                                stringArrayWrappersType: 'function',
+                                transformObjectKeys: false,
+                            });
+                            output.code = result.getObfuscatedCode();
+                        }
+                    },
+                },
             },
         ],
         server: {
