@@ -55,6 +55,10 @@ export interface MainState {
   webSpeech: boolean;
   playerSpeechName: boolean;
   playerTrLrc: boolean;
+  playerTrLrcAlign: boolean;
+  playerTrLrcPruneBlank: boolean;
+  playerInterludeYarn: boolean;
+  playerCyberLyricTransition: boolean;
   playerTrLrcText: string;
   playerDWRCShow: boolean;
   playerDWRCShowPro: boolean;
@@ -73,6 +77,7 @@ export interface MainState {
   LrcMetaDataCache: MetadataConfig | null;
   lyricSeekVersion: number;
   lyricRestoreVersion: number;
+  lyricInterlude: boolean;
   forceShowBarIcon: boolean;
   dwrcDot: boolean;
   songServer: string | null;
@@ -112,4 +117,16 @@ export interface MetadataConfig {
   version: string;
   description?: string;
   rules: MetadataRule[];
+  soft_rules?: MetadataRule[];
+  interlude_rules?: MetadataRule[];
+}
+
+export type MetadataLineType =
+  "RULE_META" | "BRACKET_META" | "SOFT_BACKING_META" | "SOFT_VOCAL_META" | "EMPTY" | "REAL";
+
+export interface CompiledMetadataRules {
+  strict: RegExp[];
+  softBacking: RegExp[];
+  softVocal: RegExp[];
+  interlude: RegExp[];
 }

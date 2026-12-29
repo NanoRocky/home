@@ -66,15 +66,12 @@ import { mainStore } from "@/store";
 import { Swiper, SwiperSlide } from "swiper/vue";
 import { Pagination, Mousewheel } from "swiper/modules";
 import siteLinks from "@/assets/siteLinks.json";
-import type { SiteLink as AppSiteLink } from "@/typings/app";
+import type { SiteLink } from "@/typings/app";
 
 const DrawFilled = DrawFilledModule.default || DrawFilledModule;
 const { locale } = useI18n();
 const store = mainStore();
 const siteLinksData = siteLinks as SiteLink[];
-declare const $openList: () => void;
-
-type SiteLink = AppSiteLink<keyof typeof siteIcon>;
 
 // 获取当前语言下的站点名称
 const getSiteName = (item: SiteLink) => {

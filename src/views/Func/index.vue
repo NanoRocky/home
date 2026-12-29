@@ -15,11 +15,11 @@
               <span>{{ currentTime.year }}&nbsp;{{ $t("common.unit.year") }}&nbsp;</span>
               <span>{{ currentTime.month }}&nbsp;{{ $t("common.unit.month") }}&nbsp;</span>
               <span>{{ currentTime.day }}&nbsp;{{ $t("common.unit.day") }}&nbsp;</span>
-              <span class="sm-hidden">{{ currentTime.weekday }}</span>
+              <span class="mid-hidden">{{ currentTime.weekday }}</span>
             </div>
             <div class="date" v-else>
               <span>{{ enDateText }}&nbsp;</span>
-              <span class="sm-hidden">{{ currentTime.weekday }}</span>
+              <span class="mid-hidden">{{ currentTime.weekday }}</span>
             </div>
             <div class="text">
               <span

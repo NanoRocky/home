@@ -3,14 +3,14 @@
     <span>{{ weatherData.adCode.city }}&nbsp;</span>
     <span>{{ weatherData.weather.weather }}&nbsp;</span>
     <span>{{ weatherData.weather.temperature }}℃</span>
-    <span class="sm-hidden">
+    <span class="mid-hidden">
       &nbsp;{{
         weatherData.weather.winddirection?.endsWith($t("components.weather.wind"))
           ? weatherData.weather.winddirection
           : weatherData.weather.winddirection + $t("components.weather.wind")
       }}&nbsp;
     </span>
-    <span class="sm-hidden"
+    <span class="mid-hidden"
       >{{
         weatherData.weather.windpower?.endsWith($t("components.weather.windPowerUnit") || "级")
           ? weatherData.weather.windpower

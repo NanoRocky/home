@@ -35,17 +35,38 @@ import { markRaw, onBeforeUnmount } from "vue";
 import { getPlayerList } from "@/api";
 import { mainStore } from "@/store";
 import APlayer from "@worstone/vue-aplayer";
-import type { DWRCItem, PlayerInstance, PlaylistItem } from "@/typings/player";
+import type {
+  DWRCItem,
+  DwrcRealLineBounds,
+  LineInterludeWindow,
+  PlayerInstance,
+  PlaylistItem,
+  SongMeta,
+} from "@/typings/player";
 import { Speech, stopSpeech, SpeechLocal } from "@/utils/speech";
 import { decodeDWQYRC } from "@/utils/decodeDWQYRC";
-import { alignPilferedLyrics, isLrcContentEmpty } from "@/utils/checkPilferDWRC";
+import { alignPilferedLyricsWithMeta, isLrcContentEmpty } from "@/utils/checkPilferDWRC";
 import { removeLyricMetadata, isInstrumentalLyric } from "@/utils/removeLyricMetadata";
+import {
+  computeDwrcRealLineBounds,
+  extractLineInterludeWindows,
+  getNextLineInterludeStartMs,
+  isDwrcInInterlude,
+  isDwrcInstrumentalInInterlude,
+  isInstrumentalInInterlude,
+  isInterludeMarkerText,
+  isLineInInterlude,
+} from "@/utils/lyricInterlude";
 import { devLog } from "@/utils/debugLog";
 import {
   initTranslationLrc,
   onPilferSuccess,
   onPilferDiscard,
   toggleTranslationLrc,
+  toggleTranslationLrcAlign,
+  toggleTranslationLrcPruneBlank,
+  setOriginalBridgeLrc,
+  updateMainLyricAnchors,
   syncTranslationLrc,
   clearTranslationLrc,
   reprocessTranslationLrc,
@@ -118,10 +139,34 @@ const buildDwrcUrl = (rawLrcUrl?: string | null): string | null => {
   }
 };
 
+let dwrcRealBounds: DwrcRealLineBounds = { firstRealIdx: -1, lastRealIdx: -1 };
+let dwrcBoundsToken = 0;
+// 逐行模式显式间奏标记（如 [01:47.20]-MUSIC-）提取出的毛线球动画窗口（按歌曲索引缓存）
+const lineInterludeWindowsByIndex = new Map<number, LineInterludeWindow[]>();
+
+const refreshDwrcRealBounds = (dwrc: DWRCItem[], songMeta?: SongMeta) => {
+  const token = ++dwrcBoundsToken;
+  dwrcRealBounds = { firstRealIdx: -1, lastRealIdx: -1 };
+  if (store.lyricInterlude) {
+    store.lyricInterlude = false;
+  }
+  if (!dwrc || dwrc.length < 2) return;
+  computeDwrcRealLineBounds(dwrc, songMeta, store.playerRMMetadata).then((bounds) => {
+    if (token === dwrcBoundsToken && store.dwrcTemp === dwrc) {
+      dwrcRealBounds = bounds;
+    }
+  });
+};
+
 const resetDwrcState = () => {
+  ++dwrcBoundsToken;
+  dwrcRealBounds = { firstRealIdx: -1, lastRealIdx: -1 };
   store.dwrcTemp = markRaw([]);
   store.dwrcLoading = false;
   store.dwrcEnable = false;
+  if (store.lyricInterlude) {
+    store.lyricInterlude = false;
+  }
 };
 
 const playerPreload = computed(() => (import.meta.env.VITE_METING_SKEY ? "none" : "metadata"));
@@ -301,6 +346,22 @@ watch(
   },
 );
 
+// 监听翻译歌词时间轴对齐开关
+watch(
+  () => store.playerTrLrcAlign,
+  (val) => {
+    toggleTranslationLrcAlign(val, store);
+  },
+);
+
+// 监听翻译歌词多余空行精简开关
+watch(
+  () => store.playerTrLrcPruneBlank,
+  (val) => {
+    toggleTranslationLrcPruneBlank(val, store);
+  },
+);
+
 // 监听歌词元数据移除开关
 watch(
   () => store.playerRMMetadata,
@@ -318,6 +379,7 @@ watch(
         }
       }
     }
+    lineInterludeWindowsByIndex.clear();
     await player.value.loadLyric?.([[0, t("components.music.notAvailable")]], currentIdx);
     const currentAudio = player.value.aplayer.audio?.[currentIdx];
     const currentName = currentAudio?.name?.trim() || store.getPlayerData.name || "";
@@ -583,6 +645,7 @@ onMounted(() => {
           songIdx: number,
         ) {
           let parsedLyrics = defaultLyric;
+          lineInterludeWindowsByIndex.delete(songIdx);
           try {
             const audioItem = this.aplayer?.audio?.[songIdx];
             if (!audioItem || !audioItem.lrc) {
@@ -618,6 +681,7 @@ onMounted(() => {
             }
 
             if (rawText) {
+              setOriginalBridgeLrc(rawText, songIdx, store);
               let processedText = normalizeLrcTimestamps(rawText);
 
               if (store.playerRMMetadata) {
@@ -629,9 +693,13 @@ onMounted(() => {
 
               const utils = (APlayer as any).components?.utils;
               if (utils && utils.parse) {
-                const res = utils.parse(processedText);
-                if (res && res.length > 0) {
-                  parsedLyrics = res;
+                const rawParsed: [number, string][] = utils.parse(processedText) || [];
+                const { lyrics: filteredLyrics, windows } = extractLineInterludeWindows(rawParsed);
+                if (windows.length > 0) {
+                  lineInterludeWindowsByIndex.set(songIdx, windows);
+                }
+                if (filteredLyrics.length > 0) {
+                  parsedLyrics = filteredLyrics;
                   if (
                     parsedLyrics[0][0] > 1 &&
                     !isInstrumentalLyric(parsedLyrics[0][1] as string)
@@ -645,7 +713,8 @@ onMounted(() => {
                   }
                 } else if (
                   isInstrumentalLyric(audioItem.name || "") ||
-                  isInstrumentalLyric(rawText)
+                  isInstrumentalLyric(rawText) ||
+                  rawParsed.some((item) => isInterludeMarkerText(item?.[1]))
                 ) {
                   const instText = t("components.music.instrumental");
                   parsedLyrics = [[0, instText]];
@@ -659,6 +728,18 @@ onMounted(() => {
           } finally {
             this.aplayer.lyrics[songIdx] = parsedLyrics;
             this.updateLyric();
+            if (!store.dwrcEnable && songIdx === playIndex.value) {
+              const curAudio = this.aplayer?.audio?.[songIdx];
+              updateMainLyricAnchors(
+                { kind: "line", lyrics: parsedLyrics, isOriginalLrc: true },
+                songIdx,
+                store,
+                {
+                  title: curAudio?.name || store.getPlayerData.name || "",
+                  artist: curAudio?.artist || store.getPlayerData.artist || "",
+                },
+              );
+            }
           }
         };
 
@@ -1070,8 +1151,15 @@ const checkFallbackLyricSource = async (
         if (isStale()) return;
       }
       const utils = (APlayer as any).components?.utils;
-      const reParsed: [number, string][] = utils?.parse ? utils.parse(processedText) : [];
-      if (reParsed && reParsed.length > 0) {
+      const rawReParsed: [number, string][] = utils?.parse ? utils.parse(processedText) || [] : [];
+      const { lyrics: reParsed, windows: reParsedWindows } =
+        extractLineInterludeWindows(rawReParsed);
+      if (reParsedWindows.length > 0) {
+        lineInterludeWindowsByIndex.set(expectedIndex, reParsedWindows);
+      } else {
+        lineInterludeWindowsByIndex.delete(expectedIndex);
+      }
+      if (reParsed.length > 0) {
         if (reParsed[0][0] > 1 && !isInstrumentalLyric(reParsed[0][1] as string)) {
           const name = currentAudio?.name || store.getPlayerData.name || "";
           const artist = currentAudio?.artist || store.getPlayerData.artist || "";
@@ -1100,12 +1188,20 @@ const checkFallbackLyricSource = async (
     }
   }
 
+  if (currentAudio?._rawLrc) {
+    setOriginalBridgeLrc(currentAudio._rawLrc, expectedIndex, store);
+  }
+
   if (lyrics && lyrics.length > 0) {
     const firstLineText = lyrics[0]?.[1];
     if (isPlaceholderLyricText(firstLineText)) {
       store.lyricSource = null;
     } else if (firstLineText !== "Loading") {
       store.lyricSource = sServer;
+      updateMainLyricAnchors({ kind: "line", lyrics, isOriginalLrc: true }, expectedIndex, store, {
+        title: currentAudio?.name || store.getPlayerData.name || "",
+        artist: currentAudio?.artist || store.getPlayerData.artist || "",
+      });
     }
   } else {
     store.lyricSource = null;
@@ -1173,6 +1269,8 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
     store.dwrcLoading = false;
     store.dwrcEnable = true;
     store.lyricSource = songServer;
+    refreshDwrcRealBounds(store.dwrcTemp, songMeta);
+    updateMainLyricAnchors({ kind: "dwrc", dwrc: store.dwrcTemp }, expectedIndex, store, songMeta);
     return;
   } catch {
     if (isStale()) return;
@@ -1225,6 +1323,13 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
         store.dwrcLoading = false;
         store.dwrcEnable = true;
         store.lyricSource = "amll";
+        refreshDwrcRealBounds(store.dwrcTemp, songMeta);
+        updateMainLyricAnchors(
+          { kind: "dwrc", dwrc: store.dwrcTemp },
+          expectedIndex,
+          store,
+          songMeta,
+        );
         notifyExternalLyricLoaded();
         return;
       } catch {
@@ -1366,6 +1471,15 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
                   parsedLyrics.sort((a, b) => a[0] - b[0]);
                 }
 
+                const { lyrics: filteredPilferLyrics, windows: pilferLineWindows } =
+                  extractLineInterludeWindows(parsedLyrics);
+                parsedLyrics = filteredPilferLyrics;
+                if (pilferLineWindows.length > 0) {
+                  lineInterludeWindowsByIndex.set(expectedIndex, pilferLineWindows);
+                } else {
+                  lineInterludeWindowsByIndex.delete(expectedIndex);
+                }
+
                 if (parsedLyrics.length > 0) {
                   if (
                     parsedLyrics[0][0] > 1 &&
@@ -1388,17 +1502,26 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
                   store.dwrcIndex = expectedIndex;
                   resetDwrcState();
                   store.lyricSource = currentServer;
-                  onPilferSuccess(match.lrc, expectedIndex, store, songMeta);
+                  updateMainLyricAnchors(
+                    { kind: "line", lyrics: parsedLyrics, isOriginalLrc: false },
+                    expectedIndex,
+                    store,
+                    songMeta,
+                  );
+                  onPilferSuccess(match.lrc, expectedIndex, store, songMeta, 0);
                   notifyExternalLyricLoaded();
                   return;
                 }
               } else {
-                let processedText = await alignPilferedLyrics(
+                const alignedPilfer = await alignPilferedLyricsWithMeta(
                   pilferText,
                   isSourceEmpty ? "" : sourceLrcText,
                   songMeta,
                 );
                 if (isStale()) return;
+
+                let processedText = alignedPilfer?.text || null;
+                let pilferOffset = alignedPilfer?.offset || 0;
 
                 if (!processedText && isPilferVerbatim) {
                   const aplayerLyrics = player.value?.aplayer?.lyrics?.[expectedIndex];
@@ -1410,6 +1533,7 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
                   if (isAPlayerDamaged) {
                     devLog("DWRC-Match", t("console.player.pilferAlignFallback"));
                     processedText = pilferText;
+                    pilferOffset = 0;
                   }
                 }
 
@@ -1451,7 +1575,14 @@ const fetchDWRC = async (dwrcUrl: string, expectedIndex: number, token = dwrcLoa
                     player.value.updateLyric?.();
                   }
 
-                  onPilferSuccess(match.lrc, expectedIndex, store, songMeta);
+                  refreshDwrcRealBounds(store.dwrcTemp, songMeta);
+                  updateMainLyricAnchors(
+                    { kind: "dwrc", dwrc: store.dwrcTemp },
+                    expectedIndex,
+                    store,
+                    songMeta,
+                  );
+                  onPilferSuccess(match.lrc, expectedIndex, store, songMeta, pilferOffset);
                   notifyExternalLyricLoaded();
                   console.log(
                     t("console.player.dwrcPilfering", {
@@ -1505,6 +1636,9 @@ function onLoadStart() {
     const token = ++dwrcLoadToken;
     store.lyricSource = null;
     store.songServer = null;
+    if (store.lyricInterlude) {
+      store.lyricInterlude = false;
+    }
 
     let songServer: string | null = null;
     if (currentAudio && currentAudio.lrc) {
@@ -1516,7 +1650,7 @@ function onLoadStart() {
         const currentName = currentAudio?.name?.trim() || store.getPlayerData.name || "";
         const currentArtist = currentAudio?.artist?.trim() || store.getPlayerData.artist || "";
         const songMeta = { title: currentName, artist: currentArtist };
-        initTranslationLrc(currentAudio.lrc, currentIdx, store, songMeta);
+        initTranslationLrc(currentAudio.lrc, currentIdx, store, songMeta, currentAudio._rawLrc);
       } else {
         clearTranslationLrc(store);
       }
@@ -1685,6 +1819,9 @@ function syncDWRCLrc() {
     syncTranslationLrc(lineSwitchNow / 1000, store);
     if (isLineByLine) {
       const lyrics = player.value.aplayer.lyrics?.[playIndex.value];
+      const activeLineWindows = lineInterludeWindowsByIndex.get(playIndex.value);
+      const isLineMarkerInterlude =
+        store.playerInterludeYarn && isLineInInterlude(activeLineWindows, lineSwitchNow);
       let playerLyricIndex = -1;
       if (lyrics && lyrics.length > 0) {
         if (lyrics !== lastLineLyricsRef) {
@@ -1724,6 +1861,9 @@ function syncDWRCLrc() {
           if (player.value.aplayer.lyricIndex !== 0) {
             player.value.aplayer.lyricIndex = 0;
           }
+          if (store.lyricInterlude !== isLineMarkerInterlude) {
+            store.lyricInterlude = isLineMarkerInterlude;
+          }
           return;
         }
         if (player.value.aplayer.lyricIndex !== playerLyricIndex) {
@@ -1751,6 +1891,9 @@ function syncDWRCLrc() {
         if (store.playerLrc.length !== 1 || store.playerLrc[0][4] !== lrc) {
           store.setPlayerLrc([[true, 1, 0, 0, lrc, 0, 0, "auto", 0]]);
           lastDwrcLyricStr = "";
+        }
+        if (store.lyricInterlude) {
+          store.lyricInterlude = false;
         }
       } else {
         let lrc = lyrics[playerLyricIndex][1];
@@ -1780,7 +1923,8 @@ function syncDWRCLrc() {
           if (lyrics[playerLyricIndex + 1] && typeof lyrics[playerLyricIndex + 1][0] === "number") {
             nextTime = lyrics[playerLyricIndex + 1][0] * 1000;
           }
-          duration = nextTime - startTime;
+          nextTime = getNextLineInterludeStartMs(activeLineWindows, startTime, nextTime);
+          duration = Math.max(0, nextTime - startTime);
         }
 
         if (
@@ -1790,6 +1934,15 @@ function syncDWRCLrc() {
         ) {
           store.setPlayerLrc([[true, 1, playerLyricIndex, 0, lrc, duration, 0, "auto", startTime]]);
           lastDwrcLyricStr = "";
+        }
+
+        // 逐行模式：命中显式间奏标记（如 -MUSIC-）或纯音乐提示显示满 12 秒时切入毛线球动画
+        const isLineInterlude =
+          store.playerInterludeYarn &&
+          (isLineMarkerInterlude ||
+            isInstrumentalInInterlude(lrc, startTime, now, t("components.music.instrumental")));
+        if (store.lyricInterlude !== isLineInterlude) {
+          store.lyricInterlude = isLineInterlude;
         }
       }
     } else {
@@ -1806,6 +1959,14 @@ function syncDWRCLrc() {
         lastDwrcArrCursor,
       );
       lastDwrcArrCursor = foundIndex;
+
+      const nextInterlude =
+        store.playerInterludeYarn &&
+        (isDwrcInInterlude(dwrc, foundIndex, now, lineSwitchNow, dwrcRealBounds) ||
+          isDwrcInstrumentalInInterlude(dwrc, foundIndex, now, t("components.music.instrumental")));
+      if (store.lyricInterlude !== nextInterlude) {
+        store.lyricInterlude = nextInterlude;
+      }
 
       if (nowLineIndex.value === -1) {
         nowLineIndex.value = foundIndex;
@@ -1903,7 +2064,11 @@ function syncDWRCLrc() {
 onBeforeUnmount(() => {
   isPlayerUnmounted = true;
   clearErrorSkipTimer();
+  lineInterludeWindowsByIndex.clear();
   dwrcLoadToken++;
+  if (store.lyricInterlude) {
+    store.lyricInterlude = false;
+  }
   if (syncDwrcRafId !== null) {
     cancelAnimationFrame(syncDwrcRafId);
     syncDwrcRafId = null;

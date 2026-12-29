@@ -1,9 +1,14 @@
 <template>
   <div class="setting">
-    <el-collapse class="collapse" v-model="activeName" accordion>
+    <el-collapse class="set-collapse" v-model="activeName" accordion>
       <el-collapse-item :title="$t('components.settings.tabs.personalWallpaper')" name="1">
         <div class="bg-set">
-          <el-radio-group v-model="coverType" text-color="#ffffff" @change="radioChange">
+          <el-radio-group
+            :model-value="coverType"
+            text-color="#ffffff"
+            @update:model-value="coverType = Number($event)"
+            @change="radioChange"
+          >
             <el-radio :value="0" size="large" border>{{
               $t("components.settings.wallpaper.backgrounds.0")
             }}</el-radio>
@@ -22,7 +27,16 @@
       <el-collapse-item :title="$t('components.settings.tabs.themeSettings')" name="2">
         <div class="item">
           <span class="text">{{ $t("components.settings.theme.text") }}</span><br /><br />
-          <el-radio-group v-model="theme" size="small" text-color="#FFFFFF">
+          <el-radio-group
+            :model-value="theme"
+            size="small"
+            text-color="#FFFFFF"
+            @update:model-value="
+              (val) => {
+                if (typeof val === 'string') theme = val as typeof theme;
+              }
+            "
+          >
             <el-radio value="system" border>{{ $t("components.settings.theme.system") }}</el-radio>
             <el-radio value="time" border>{{ $t("components.settings.theme.time") }}</el-radio>
             <el-radio value="bg" border>{{ $t("components.settings.theme.bg") }}</el-radio>
@@ -35,37 +49,41 @@
         <div class="item">
           <span class="text">{{ $t("components.settings.personalization.siteStartShow") }}</span>
           <el-switch
-            v-model="siteStartShow"
+            :model-value="siteStartShow"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="siteStartShow = Boolean($event)"
           />
         </div>
         <div class="item">
           <span class="text">{{ $t("components.settings.personalization.musicClick") }}</span>
           <el-switch
-            v-model="musicClick"
+            :model-value="musicClick"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="musicClick = Boolean($event)"
           />
         </div>
         <div class="item">
           <span class="text">{{ $t("components.settings.personalization.seasonalEffects") }}</span>
           <el-switch
-            v-model="seasonalEffects"
+            :model-value="seasonalEffects"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="seasonalEffects = Boolean($event)"
           />
         </div>
         <div class="item">
           <span class="text">{{ $t("components.settings.personalization.footerBlur") }}</span>
           <el-switch
-            v-model="footerBlur"
+            :model-value="footerBlur"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="footerBlur = Boolean($event)"
           />
         </div>
         <div class="item">
@@ -73,10 +91,11 @@
             $t("components.settings.personalization.footerProgressBar")
           }}</span>
           <el-switch
-            v-model="footerProgressBar"
+            :model-value="footerProgressBar"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="footerProgressBar = Boolean($event)"
           />
         </div>
       </el-collapse-item>
@@ -84,26 +103,37 @@
         <div class="item">
           <span class="text">{{ $t("components.settings.player.autoplay") }}</span>
           <el-switch
-            v-model="playerAutoplay"
+            :model-value="playerAutoplay"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerAutoplay = Boolean($event)"
           />
         </div>
         <div class="item">
           <span class="text">{{ $t("components.settings.player.randomOrder") }}</span>
           <el-switch
-            v-model="playerOrder"
+            :model-value="playerOrder"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
             active-value="random"
             inactive-value="list"
+            @update:model-value="playerOrder = $event === 'random' ? 'random' : 'list'"
           />
         </div>
         <div class="item">
           <span class="text">{{ $t("components.settings.player.loopMode") }}</span>
-          <el-radio-group v-model="playerLoop" size="small" text-color="#FFFFFF">
+          <el-radio-group
+            :model-value="playerLoop"
+            size="small"
+            text-color="#FFFFFF"
+            @update:model-value="
+              (val) => {
+                if (val === 'all' || val === 'one' || val === 'none') playerLoop = val;
+              }
+            "
+          >
             <el-radio value="all" border>{{ $t("components.settings.player.loopAll") }}</el-radio>
             <el-radio value="one" border>{{ $t("components.settings.player.loopOne") }}</el-radio>
             <el-radio value="none" border>{{ $t("components.settings.player.loopNone") }}</el-radio>
@@ -114,10 +144,11 @@
         <div class="item">
           <span class="text">{{ $t("components.settings.lyric.showFooterLyric") }}</span>
           <el-switch
-            v-model="playerLrcShow"
+            :model-value="playerLrcShow"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerLrcShow = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow" class="item">
@@ -127,10 +158,11 @@
             }}</span
           >
           <el-switch
-            v-model="playerDWRCATDB"
+            :model-value="playerDWRCATDB"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerDWRCATDB = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow && playerDWRCATDB" class="item">
@@ -138,73 +170,111 @@
             $t("components.settings.lyric.useAMLLMirror")
           }}</span>
           <el-switch
-            v-model="playerDWRCATDBF"
+            :model-value="playerDWRCATDBF"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerDWRCATDBF = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.enableDWRC") }}</span>
           <el-switch
-            v-model="playerDWRCShow"
+            :model-value="playerDWRCShow"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerDWRCShow = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow && playerDWRCShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.enableDWRCPro") }}</span>
           <el-switch
-            v-model="playerDWRCShowPro"
+            :model-value="playerDWRCShowPro"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerDWRCShowPro = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow && playerDWRCShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.showDwrcDot") }}</span>
           <el-switch
-            v-model="dwrcDot"
+            :model-value="dwrcDot"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="dwrcDot = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow && playerDWRCShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.removeMetadata") }}</span>
           <el-switch
-            v-model="playerRMMetadata"
+            :model-value="playerRMMetadata"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerRMMetadata = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow && playerDWRCShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.pilfer") }}</span>
           <el-switch
-            v-model="playerDWRCPilfer"
+            :model-value="playerDWRCPilfer"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerDWRCPilfer = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.translate") }}</span>
           <el-switch
-            v-model="playerTrLrc"
+            :model-value="playerTrLrc"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerTrLrc = Boolean($event)"
+          />
+        </div>
+        <div v-if="playerLrcShow && playerTrLrc" class="item">
+          <span class="text">{{ $t("components.settings.lyric.alignTranslate") }}</span>
+          <el-switch
+            :model-value="playerTrLrcAlign"
+            inline-prompt
+            :active-icon="CheckSmall"
+            :inactive-icon="CloseSmall"
+            @update:model-value="playerTrLrcAlign = Boolean($event)"
+          />
+        </div>
+        <div v-if="playerLrcShow && playerTrLrc" class="item">
+          <span class="text">{{ $t("components.settings.lyric.pruneTranslateBlank") }}</span>
+          <el-switch
+            :model-value="playerTrLrcPruneBlank"
+            inline-prompt
+            :active-icon="CheckSmall"
+            :inactive-icon="CloseSmall"
+            @update:model-value="playerTrLrcPruneBlank = Boolean($event)"
+          />
+        </div>
+        <div v-if="playerLrcShow && playerDWRCShow && playerDWRCShowPro" class="item">
+          <span class="text">{{ $t("components.settings.lyric.interludeYarn") }}</span>
+          <el-switch
+            :model-value="playerInterludeYarn"
+            inline-prompt
+            :active-icon="CheckSmall"
+            :inactive-icon="CloseSmall"
+            @update:model-value="playerInterludeYarn = Boolean($event)"
           />
         </div>
         <div v-if="playerLrcShow" class="item">
           <span class="text">{{ $t("components.settings.lyric.notesAvoidFooter") }}</span>
           <el-switch
-            v-model="notesAvoidFooter"
+            :model-value="notesAvoidFooter"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="notesAvoidFooter = Boolean($event)"
           />
         </div>
       </el-collapse-item>
@@ -212,19 +282,21 @@
         <div class="item">
           <span class="text">{{ $t("components.settings.voice.enableSwitch") }}</span>
           <el-switch
-            v-model="webSpeech"
+            :model-value="webSpeech"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="webSpeech = Boolean($event)"
           />
         </div>
         <div v-if="webSpeech" class="item">
           <span class="text">{{ $t("components.settings.voice.announceSongName") }}</span>
           <el-switch
-            v-model="playerSpeechName"
+            :model-value="playerSpeechName"
             inline-prompt
             :active-icon="CheckSmall"
             :inactive-icon="CloseSmall"
+            @update:model-value="playerSpeechName = Boolean($event)"
           />
         </div>
       </el-collapse-item>
@@ -240,6 +312,7 @@
 
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import type { CollapseModelValue } from "element-plus";
 import { CheckSmall, CloseSmall, SuccessPicture } from "@icon-park/vue-next";
 import DevSet from "@/components/DevSet.vue";
 import { mainStore } from "@/store";
@@ -261,6 +334,9 @@ const {
   webSpeech,
   playerSpeechName,
   playerTrLrc,
+  playerTrLrcAlign,
+  playerTrLrcPruneBlank,
+  playerInterludeYarn,
   playerDWRCShow,
   playerDWRCShowPro,
   playerDWRCATDB,
@@ -276,7 +352,7 @@ const {
 } = storeToRefs(store);
 
 // 默认选中项
-const activeName = ref("0");
+const activeName = ref<CollapseModelValue>("0");
 
 // 壁纸切换
 const radioChange = () => {
@@ -300,7 +376,7 @@ const radioChange = () => {
     color: var(--text-color);
   }
 
-  .collapse {
+  .set-collapse {
     border-radius: 8px;
     --el-collapse-content-bg-color: var(--set-coll-background-ck-color);
     border-color: transparent;

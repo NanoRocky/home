@@ -161,6 +161,13 @@
       "strippedSummary": "計 {stripped} 行のメタデータを除外しました。残り行数: {remaining}",
       "firstLineAfterStrip": "除外後の最初の歌詞行:",
       "emptyFallbackInstrumental": "メタデータ除外後に歌詞が残っていないため、インスト曲として処理します"
+    },
+    "trAlign": {
+      "skipped": "アライメントをスキップ ({reason})",
+      "completed": "テキストブリッジ補正完了: ブリッジ {bridged}/{total} 行、一致 {matched} 行、補正 {adjusted} 行 (最大 {maxShift}ms、平均 {avgShift}ms、ロールバック {rolledBack} 行)",
+      "abortedRollback": "ロールバック率が過大 ({rolledBack}/{matched}) のため、元の翻訳タイムラインに戻しました",
+      "fetchBridgeFailed": "ブリッジ LRC 歌詞の取得に失敗しました:",
+      "prunedBlanks": "余分な翻訳空行を {count} 行削除しました"
     }
   },
   "components": {
@@ -268,6 +275,9 @@
         "removeMetadata": "逐字歌詞のメタデータを削除",
         "pilfer": "東の壁を壊して西の壁を補う（歌詞の代替取得）",
         "translate": "翻訳歌詞を表示",
+        "alignTranslate": "翻訳歌詞のタイムライン補正",
+        "pruneTranslateBlank": "翻訳歌詞の余分な空行を削除",
+        "interludeYarn": "間奏毛糸玉アニメーション",
         "notesAvoidFooter": "ノート使用時に底欄歌詞を避ける",
         "notesAvoidFooterTip": "ノート表示時もフッター歌詞・進捗バー・翻訳歌詞をぼかさず、安全な余白を保持します"
       },
@@ -339,7 +349,10 @@
       "restoredOriginalLyric": "元の歌詞に戻しました。",
       "notAvailable": "歌詞がありません",
       "lrcNoticeFailed": "LRC 歌詞ファイルのリクエストに失敗しました",
-      "songLoadFailedStop": "音楽の読み込みに {count} 回連続で失敗したため、試行を停止しました"
+      "songLoadFailedStop": "音楽の読み込みに {count} 回連続で失敗したため、試行を停止しました",
+      "yarnPokeHint": "あれ？何か隠しエフェクトが発動しそう...",
+      "cyberTransitionEnabled": "隠し機能解放！グローバル・サイバー歌詞切替エフェクトを有効にしました",
+      "cyberTransitionDisabled": "グローバル・サイバー歌詞切替エフェクトを無効にし、デフォルトに戻しました"
     },
     "weather": {
       "loading": "天気データを読み込み中...",

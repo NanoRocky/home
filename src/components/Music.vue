@@ -64,7 +64,14 @@
           />
           <volume-notice theme="filled" size="24" fill="var(--player-control-color)" v-else />
         </div>
-        <el-slider v-model="volumeNum" :show-tooltip="false" :min="0" :max="1" :step="0.01" />
+        <el-slider
+          :model-value="volumeNum"
+          :show-tooltip="false"
+          :min="0"
+          :max="1"
+          :step="0.01"
+          @update:model-value="(val) => (volumeNum = Array.isArray(val) ? (val[0] ?? 0) : val)"
+        />
       </div>
     </div>
   </div>

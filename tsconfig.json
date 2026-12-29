@@ -29,6 +29,21 @@
         ],
         "noEmit": true
     },
+    "contentMappers": [
+        {
+            "package": "@vue/content-mapper",
+            "extensions": [
+                ".vue"
+            ],
+            "options": {
+                "fallthroughAttributes": true,
+                "dataAttributes": [
+                    "data-*",
+                    "white-space"
+                ]
+            }
+        }
+    ],
     "include": [
         "./src/**/*",
         "./src/**/*.ts",
@@ -37,7 +52,6 @@
         "./src/**/*.js",
         "./src/typings/**/*.d.ts",
         "*",
-        "postcss.config.ts",
         "vite.config.ts",
         "uno.config.ts"
     ],

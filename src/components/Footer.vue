@@ -1,5 +1,5 @@
 <template>
-  <footer id="footer" :class="store.footerBlur ? 'blur' : null">
+  <footer id="footer" :class="store.footerBlur ? 'footer-blur' : null">
     <!-- 翻译歌词独立悬浮气泡 -->
     <Transition
       name="tr-fade"
@@ -11,7 +11,11 @@
     >
       <div
         v-if="
-          store.playerState && store.playerLrcShow && store.playerTrLrc && store.playerTrLrcText
+          store.playerState &&
+          store.playerLrcShow &&
+          store.playerTrLrc &&
+          store.playerTrLrcText &&
+          !isInterludeActive
         "
         class="translation-lrc"
         :key="store.playerTrLrcText"
@@ -81,14 +85,20 @@
         <ProgressBar v-if="store.footerProgressBar" />
         <!-- 歌词组件 -->
         <Transition
-          name="fade"
+          :name="lyricTransitionName"
           mode="out-in"
           :id="`lrc-line-${store.playerLrc[0]?.[2] ?? 0}`"
           @before-leave="onBeforeLeave"
           @before-enter="onBeforeEnter"
           @after-enter="onAfterEnter"
         >
+          <LyricInterludeYarn
+            v-if="isInterludeActive"
+            key="lrc-interlude-yarn"
+            @mousedown="handleLrcMouseDown"
+          />
           <div
+            v-else
             class="lrc-all"
             ref="lrcAllRef"
             :class="{ 'is-overflow': lyricGeo.isOverflow, 'is-centered': !lyricGeo.isOverflow }"
@@ -188,6 +198,7 @@
 <script setup lang="ts">
 import config from "@/../package.json";
 import DwrcDot from "@/components/DwrcDot.vue";
+import LyricInterludeYarn from "@/components/LyricInterludeYarn.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import { stopSpeech, SpeechLocal } from "@/utils/speech";
 import { MusicOne } from "@icon-park/vue-next";
@@ -195,6 +206,7 @@ import { Icon } from "@vicons/utils";
 import Paw from "@vicons/ionicons5/es/Paw.js";
 import { mainStore } from "@/store";
 import { onPilferDiscard } from "@/utils/translationLyric";
+import { isGlobalCyberLyricTransitionEnabled } from "@/utils/lyricInterlude";
 import type { DwrcItem, DwrcTimelinePoint, DwrcLineCache } from "@/typings/player";
 import {
   ref,
@@ -615,14 +627,59 @@ const onBeforeEnter = (el: Element) => {
   });
 };
 
+const isLineByLine = computed(() => {
+  return !store.dwrcEnable || (store.dwrcTemp as DwrcItem[]).length === 0 || store.dwrcLoading;
+});
+
+const isInterludeActive = computed(() => {
+  return store.playerInterludeYarn && store.lyricInterlude;
+});
+
+const isGlobalCyberTransition = computed(() => {
+  return isGlobalCyberLyricTransitionEnabled(store.playerCyberLyricTransition);
+});
+
+const useCyberTransition = ref(false);
+let cyberTransitionResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(
+  isInterludeActive,
+  () => {
+    useCyberTransition.value = true;
+    if (cyberTransitionResetTimer !== null) {
+      clearTimeout(cyberTransitionResetTimer);
+    }
+    cyberTransitionResetTimer = setTimeout(() => {
+      useCyberTransition.value = false;
+      cyberTransitionResetTimer = null;
+    }, 750);
+  },
+  { flush: "sync" },
+);
+
+const lyricTransitionName = computed(() =>
+  isGlobalCyberTransition.value || useCyberTransition.value ? "cyber-pop" : "fade",
+);
+
 const onAfterEnter = () => {
   isTransitioning = false;
   clearTimeout(transitionTimer);
+  useCyberTransition.value = false;
+  if (cyberTransitionResetTimer !== null) {
+    clearTimeout(cyberTransitionResetTimer);
+    cyberTransitionResetTimer = null;
+  }
   updateLyricGeometry();
 };
 
 const isTranslationActive = () => {
-  return !!(store.playerState && store.playerLrcShow && store.playerTrLrc && store.playerTrLrcText);
+  return !!(
+    store.playerState &&
+    store.playerLrcShow &&
+    store.playerTrLrc &&
+    store.playerTrLrcText &&
+    !isInterludeActive.value
+  );
 };
 
 const onTrBeforeEnter = (el: Element) => {
@@ -652,17 +709,18 @@ const onTrAfterLeave = (el: Element) => {
 };
 
 watch(
-  () => store.playerState && store.playerLrcShow && store.playerTrLrc && store.playerTrLrcText,
+  () =>
+    store.playerState &&
+    store.playerLrcShow &&
+    store.playerTrLrc &&
+    store.playerTrLrcText &&
+    !isInterludeActive.value,
   (val) => {
     if (!val) {
       isTrLrcMounted = false;
     }
   },
 );
-
-const isLineByLine = computed(() => {
-  return !store.dwrcEnable || (store.dwrcTemp as DwrcItem[]).length === 0 || store.dwrcLoading;
-});
 
 const lyricTransitionKey = computed(() => {
   if (!isLineByLine.value) {
@@ -819,7 +877,7 @@ watch(
 const startDWRCLoop = () => {
   if (dwrcRAFId !== null) return;
   const loop = () => {
-    if (isTransitioning) {
+    if (isTransitioning || isInterludeActive.value) {
       dwrcRAFId = requestAnimationFrame(loop);
       return;
     }
@@ -1001,6 +1059,10 @@ onBeforeUnmount(() => {
     resizeObserver = null;
   }
   clearTimeout(transitionTimer);
+  if (cyberTransitionResetTimer !== null) {
+    clearTimeout(cyberTransitionResetTimer);
+    cyberTransitionResetTimer = null;
+  }
   stopDWRCLoop();
 });
 </script>
@@ -1597,7 +1659,7 @@ onBeforeUnmount(() => {
     }
   }
 
-  &.blur {
+  &.footer-blur {
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     background: var(--footer-background-color);
@@ -1623,10 +1685,79 @@ onBeforeUnmount(() => {
     transform: translateY(0);
   }
 
+  .cyber-pop-enter-active {
+    transform-origin: center center;
+    animation: cyber-cartoon-in 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    will-change: transform, opacity, filter;
+  }
+
+  .cyber-pop-leave-active {
+    transform-origin: center center;
+    animation: cyber-cartoon-out 0.24s cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
+    will-change: transform, opacity, filter;
+  }
+
+  // 上下竖向压扁退场 + 从扁平中线竖向弹开入场（卡通弹性 × 赛博色差）
+  @keyframes cyber-cartoon-in {
+    0% {
+      opacity: 0;
+      transform: scale(1.12, 0.06) skewX(6deg);
+      filter: drop-shadow(-2.5px -1.5px 0 rgba(176, 224, 230, 0.95))
+        drop-shadow(2.5px 1.5px 0 rgba(255, 182, 193, 0.95)) brightness(1.18);
+    }
+
+    45% {
+      opacity: 1;
+      transform: scale(0.96, 1.14) skewX(-2.5deg);
+      filter: drop-shadow(-1.5px -0.8px 0 rgba(176, 224, 230, 0.6))
+        drop-shadow(1.5px 0.8px 0 rgba(255, 182, 193, 0.6)) brightness(1.06);
+    }
+
+    75% {
+      transform: scale(1.02, 0.96) skewX(0.8deg);
+      filter: drop-shadow(0 0 0 transparent);
+    }
+
+    100% {
+      opacity: 1;
+      transform: scale(1, 1) skewX(0deg);
+      filter: none;
+    }
+  }
+
+  @keyframes cyber-cartoon-out {
+    0% {
+      opacity: 1;
+      transform: scale(1, 1) skewX(0deg);
+      filter: none;
+    }
+
+    30% {
+      opacity: 0.92;
+      transform: scale(0.97, 1.1) skewX(4deg);
+      filter: drop-shadow(2px -1px 0 rgba(176, 224, 230, 0.8))
+        drop-shadow(-2px 1px 0 rgba(255, 182, 193, 0.8));
+    }
+
+    72% {
+      opacity: 0.72;
+      transform: scale(1.08, 0.32) skewX(-5deg);
+      filter: drop-shadow(-2.5px -1.5px 0 rgba(176, 224, 230, 0.9))
+        drop-shadow(2.5px 1.5px 0 rgba(255, 182, 193, 0.9)) brightness(1.12);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.14, 0.04) skewX(-6deg);
+      filter: drop-shadow(-3px -1.5px 0 rgba(176, 224, 230, 0.95))
+        drop-shadow(3px 1.5px 0 rgba(255, 182, 193, 0.95)) brightness(1.18);
+    }
+  }
+
   @media (max-width: 720px) {
     font-size: 0.9rem;
 
-    &.blur {
+    &.footer-blur {
       font-size: 0.9rem;
     }
   }
