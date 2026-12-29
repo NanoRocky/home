@@ -32,7 +32,27 @@ export interface SearchEngine {
   icon: string;
 }
 
-export interface SiteLink<TIcon = string> {
+export type SiteIconKey =
+  | "Blog"
+  | "Cloud"
+  | "CompactDisc"
+  | "Compass"
+  | "Book"
+  | "Fire"
+  | "LaptopCode"
+  | "Google"
+  | "WikipediaW"
+  | "Youtube"
+  | "DeviceTv"
+  | "Api"
+  | "LibraryMusicSharp"
+  | "IosBasketball"
+  | "VideogameAssetFilled"
+  | "GameController"
+  | "StarLineHorizontal324Filled"
+  | "DrawFilled";
+
+export interface SiteLink<TIcon = SiteIconKey> {
   icon: TIcon;
   name: string;
   name_en?: string;

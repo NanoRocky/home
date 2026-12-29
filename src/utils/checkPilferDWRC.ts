@@ -1,7 +1,15 @@
 import { removeLyricMetadata } from "@/utils/removeLyricMetadata";
 import { isInterludeMarkerText } from "@/utils/lyricInterlude";
 import { devLog } from "@/utils/debugLog";
-import type { LyricEntry, MatchResult, PilferAlignResult, SongMeta } from "@/typings/player";
+import type {
+  AnchorUnitMatch,
+  LyricEntry,
+  MatchResult,
+  MatchedTimelinePair,
+  PilferAlignResult,
+  SongMeta,
+  TimelineEvalResult,
+} from "@/typings/player";
 
 const punctuationAndSpace =
   /[\s!"#$%&'()*+,\-.\/:;<=>?@[\]^_`{|}~·！？。，、；：“”‘’（）【】《》〈〉—…～]/g;
@@ -26,30 +34,6 @@ const MAX_MERGE_LINES = 4;
 const ANCHOR_TARGET_UNITS = 5;
 // 锚点初筛在命中首单元后，单侧允许跳过的额外衬词/过渡行上限
 const MAX_ANCHOR_SKIP_LINES = 3;
-
-interface MatchedTimelinePair {
-  sourceIdx: number;
-  pilferIdx: number;
-  sourceStartMs: number;
-  pilferStartMs: number;
-  delta: number;
-  isFirstLine: boolean;
-  isContinuous: boolean;
-  isMerged: boolean;
-}
-
-interface AnchorUnitMatch {
-  sourceIdx: number;
-  pilferIdx: number;
-  sourceCount: number;
-  pilferCount: number;
-}
-
-interface TimelineEvalResult {
-  valid: boolean;
-  offset: number;
-  reason?: string;
-}
 
 const computeMedian = (values: number[]): number => {
   if (!values.length) return 0;

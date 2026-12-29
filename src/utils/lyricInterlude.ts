@@ -8,7 +8,14 @@ import {
   isInstrumentalLyric,
   getCompiledInterludeRulesSync,
 } from "@/utils/removeLyricMetadata";
-import type { DWRCItem, SongMeta } from "@/typings/player";
+import type {
+  DWRCItem,
+  DwrcRealLineBounds,
+  LineInterludeWindow,
+  SongMeta,
+  YarnPokeOutcome,
+} from "@/typings/player";
+export type { DwrcRealLineBounds, LineInterludeWindow, YarnPokeOutcome };
 
 // 触发大间奏毛线球过渡动画的最小停顿时长（上行末字结束到下行起始，毫秒）
 export const INTERLUDE_MIN_GAP_MS = 12000;
@@ -18,11 +25,6 @@ export const INTERLUDE_ENTER_DELAY_MS = 1200;
 export const INSTRUMENTAL_INTERLUDE_DELAY_MS = 12000;
 // 逐行歌词显式间奏标记（如 [01:47.20]-MUSIC-）触发毛线球的最小有效窗口时长（毫秒，防止重复时间戳误闪）
 export const LINE_INTERLUDE_MIN_DURATION_MS = 2000;
-
-export interface LineInterludeWindow {
-  startMs: number;
-  endMs: number;
-}
 
 /**
  * 判断纯文本歌词行是否为显式间奏占位标记（规则由 metadata_Keywords.json 的 interlude_rules 独立维护）
@@ -154,8 +156,6 @@ export const YARN_EASTER_EGG_RESET_MS = 3000;
 // 刚触发切换后的防误触冷却时长（毫秒），防止狂戳 5 下手快多点两下立刻又关掉
 export const YARN_EASTER_EGG_COOLDOWN_MS = 600;
 
-export type YarnPokeOutcome = "ignored" | "squish" | "hint" | "toggle";
-
 /**
  * 判断全局卡通赛博歌词切换彩蛋当前是否生效
  * 必须同时满足代码总闸 ENABLE_CYBER_LYRIC_EASTER_EGG 与 Store 开关均为 true
@@ -225,11 +225,6 @@ export function createYarnPokeTracker() {
   };
 
   return { poke, dispose };
-}
-
-export interface DwrcRealLineBounds {
-  firstRealIdx: number;
-  lastRealIdx: number;
 }
 
 /**

@@ -4,12 +4,17 @@ import { getLrcMetaDataWords } from "@/api";
 import { devLog } from "@/utils/debugLog";
 import i18n from "@/locales";
 
-import type { MetadataConfig, MetadataRule } from "@/typings/store";
+import type {
+  CompiledMetadataRules,
+  MetadataConfig,
+  MetadataLineType,
+  MetadataRule,
+} from "@/typings/store";
 import type { SongMeta } from "@/typings/player";
 export type { MetadataConfig, MetadataRule };
 
 // 调试开关：是否允许加载远端元数据规则 JSON；改为 false 时跳过缓存与远端请求，强制使用本地 metadata_Keywords.json
-const ENABLE_REMOTE_METADATA_KEYWORDS = false;
+const ENABLE_REMOTE_METADATA_KEYWORDS = true;
 
 export const isInstrumentalLyric = (text?: string | null): boolean => {
   if (!text) return false;
@@ -17,16 +22,6 @@ export const isInstrumentalLyric = (text?: string | null): boolean => {
     text,
   );
 };
-
-type LineType =
-  "RULE_META" | "BRACKET_META" | "SOFT_BACKING_META" | "SOFT_VOCAL_META" | "EMPTY" | "REAL";
-
-interface CompiledMetadataRules {
-  strict: RegExp[];
-  softBacking: RegExp[];
-  softVocal: RegExp[];
-  interlude: RegExp[];
-}
 
 // 连续声部歧义弱元数据行最大试探上限（防止全曲每行均带声部前缀的对唱歌被穿透）
 const MAX_CONSECUTIVE_SOFT_META = 4;
@@ -197,7 +192,7 @@ export async function removeLyricMetadata(
   const title = rawTitle ? rawTitle.replace(/\s+/g, "").toLowerCase() : "";
   const artist = rawArtist ? rawArtist.replace(/\s+/g, "").toLowerCase() : "";
 
-  const getLineType = (line: string): LineType => {
+  const getLineType = (line: string): MetadataLineType => {
     // 识别带时间戳包裹的 LRC 标签元数据行（如 [00:00.56][by:谐星七十六号]、[00:00.00][ti:xxx]），
     // 防止剥除方括号后误判为 EMPTY 而残留在歌词开头
     const trimmedRaw = line.trim();
@@ -316,9 +311,10 @@ export async function removeLyricMetadata(
     return "REAL";
   };
 
-  const lineTypes: LineType[] = lines.map((line) => getLineType(line));
-  const isStrictMeta = (t: LineType): boolean => t === "RULE_META" || t === "BRACKET_META";
-  const isSoftMeta = (t: LineType): boolean => t === "SOFT_BACKING_META" || t === "SOFT_VOCAL_META";
+  const lineTypes: MetadataLineType[] = lines.map((line) => getLineType(line));
+  const isStrictMeta = (t: MetadataLineType): boolean => t === "RULE_META" || t === "BRACKET_META";
+  const isSoftMeta = (t: MetadataLineType): boolean =>
+    t === "SOFT_BACKING_META" || t === "SOFT_VOCAL_META";
 
   let endOfTopMetaIndex = -1;
   let firstRuleMetaTopIndex = -1;

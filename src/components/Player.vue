@@ -35,7 +35,14 @@ import { markRaw, onBeforeUnmount } from "vue";
 import { getPlayerList } from "@/api";
 import { mainStore } from "@/store";
 import APlayer from "@worstone/vue-aplayer";
-import type { DWRCItem, PlayerInstance, PlaylistItem, SongMeta } from "@/typings/player";
+import type {
+  DWRCItem,
+  DwrcRealLineBounds,
+  LineInterludeWindow,
+  PlayerInstance,
+  PlaylistItem,
+  SongMeta,
+} from "@/typings/player";
 import { Speech, stopSpeech, SpeechLocal } from "@/utils/speech";
 import { decodeDWQYRC } from "@/utils/decodeDWQYRC";
 import { alignPilferedLyricsWithMeta, isLrcContentEmpty } from "@/utils/checkPilferDWRC";
@@ -49,8 +56,6 @@ import {
   isInstrumentalInInterlude,
   isInterludeMarkerText,
   isLineInInterlude,
-  type DwrcRealLineBounds,
-  type LineInterludeWindow,
 } from "@/utils/lyricInterlude";
 import { devLog } from "@/utils/debugLog";
 import {

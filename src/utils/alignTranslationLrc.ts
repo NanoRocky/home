@@ -13,9 +13,11 @@
 import { removeLyricMetadata, isInstrumentalLyric } from "@/utils/removeLyricMetadata";
 import { isInterludeMarkerText } from "@/utils/lyricInterlude";
 import type {
+  BridgedTrEntry,
   ExtractedMainLyricData,
   MainLyricAnchor,
   MainLyricSourcePayload,
+  NormalizedAnchor,
   SongMeta,
   TranslationAlignResult,
   TranslationAlignStats,
@@ -67,20 +69,6 @@ const PLACEHOLDER_TEXT_SET = new Set([
   "暂无歌词",
   "歌詞がありません",
 ]);
-
-interface NormalizedAnchor {
-  time: number;
-  norm: string;
-  charTimes?: number[];
-}
-
-interface BridgedTrEntry {
-  trIdx: number;
-  bridgeIdx: number;
-  origTime: number;
-  bridgeNorm: string;
-  isEmptyTr: boolean;
-}
 
 /**
  * 去除歌词行内的时间标签、空白与标点，提取用于文本比对的标准化字符串

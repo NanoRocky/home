@@ -120,3 +120,13 @@ export interface MetadataConfig {
   soft_rules?: MetadataRule[];
   interlude_rules?: MetadataRule[];
 }
+
+export type MetadataLineType =
+  "RULE_META" | "BRACKET_META" | "SOFT_BACKING_META" | "SOFT_VOCAL_META" | "EMPTY" | "REAL";
+
+export interface CompiledMetadataRules {
+  strict: RegExp[];
+  softBacking: RegExp[];
+  softVocal: RegExp[];
+  interlude: RegExp[];
+}

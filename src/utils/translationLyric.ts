@@ -8,10 +8,12 @@ import i18n from "@/locales";
 import { devLog } from "@/utils/debugLog";
 import type {
   ExtractedMainLyricData,
+  LoadedTranslationResult,
   MainLyricAnchor,
   MainLyricSourcePayload,
   SongMeta,
   TranslationLrcLine,
+  TrSourceType,
 } from "@/typings/player";
 import { removeLyricMetadata, isInstrumentalLyric } from "@/utils/removeLyricMetadata";
 import { isInterludeMarkerText } from "@/utils/lyricInterlude";
@@ -26,13 +28,6 @@ import {
 } from "@/utils/alignTranslationLrc";
 
 export type { TranslationLrcLine };
-
-type TrSourceType = "none" | "original" | "pilfer";
-
-interface LoadedTranslationResult {
-  lines: TranslationLrcLine[];
-  source: TrSourceType;
-}
 
 const logTrAlign = (key: string, params?: Record<string, any>, store = mainStore()) => {
   if (import.meta.env.DEV && store.setV && store.devDebugLog) {

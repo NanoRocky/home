@@ -112,6 +112,27 @@ export interface TranslationAlignResult {
   stats: TranslationAlignStats;
 }
 
+export interface NormalizedAnchor {
+  time: number;
+  norm: string;
+  charTimes?: number[];
+}
+
+export interface BridgedTrEntry {
+  trIdx: number;
+  bridgeIdx: number;
+  origTime: number;
+  bridgeNorm: string;
+  isEmptyTr: boolean;
+}
+
+export type TrSourceType = "none" | "original" | "pilfer";
+
+export interface LoadedTranslationResult {
+  lines: TranslationLrcLine[];
+  source: TrSourceType;
+}
+
 export interface PilferAlignResult {
   text: string;
   offset: number;
@@ -128,6 +149,42 @@ export interface LyricEntry {
 export interface MatchResult {
   sourceIdx: number;
   pilferIdx: number;
+}
+
+export interface MatchedTimelinePair {
+  sourceIdx: number;
+  pilferIdx: number;
+  sourceStartMs: number;
+  pilferStartMs: number;
+  delta: number;
+  isFirstLine: boolean;
+  isContinuous: boolean;
+  isMerged: boolean;
+}
+
+export interface AnchorUnitMatch {
+  sourceIdx: number;
+  pilferIdx: number;
+  sourceCount: number;
+  pilferCount: number;
+}
+
+export interface TimelineEvalResult {
+  valid: boolean;
+  offset: number;
+  reason?: string;
+}
+
+export interface LineInterludeWindow {
+  startMs: number;
+  endMs: number;
+}
+
+export type YarnPokeOutcome = "ignored" | "squish" | "hint" | "toggle";
+
+export interface DwrcRealLineBounds {
+  firstRealIdx: number;
+  lastRealIdx: number;
 }
 
 export interface DwrcTimelinePoint {
