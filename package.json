@@ -93,5 +93,6 @@
     "sourcemap-codec": "npm:@jridgewell/sourcemap-codec@^1.6.0",
     "source-map": "^0.8.0",
     "minimatch": "^11.0.5"
-  }
+  },
+  "packageManager": "pnpm@9.15.4"
 }
